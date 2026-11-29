@@ -50,7 +50,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 </style></head><body>
 <header><h1>Controle de Despesas</h1>
 <nav id="nav"><button data-t="painel" class="on">Painel</button><button data-t="lanc">Lançamentos</button><button data-t="rec">Receitas</button><button data-t="imp">Importar</button><button data-t="inv">Investimentos</button><button data-t="dados">Categorias e backup</button></nav>
-<span class="sp"></span><button id="btLock" onclick="bloquear()" title="Bloquear o app" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:10px;cursor:pointer;font-size:13px">🔒 Bloquear</button><span id="syncSt" style="font-size:11px;margin-right:10px"></span><span id="savedAt" style="font-size:12px;color:#cfe0da"></span></header>
+<span class="sp"></span><button id="btUndo" onclick="histGo(-1)" title="Desfazer (Ctrl+Z)" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:6px;cursor:pointer;font-size:15px">↶</button><button id="btRedo" onclick="histGo(1)" title="Refazer (Ctrl+Y)" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:10px;cursor:pointer;font-size:15px">↷</button><button id="btLock" onclick="bloquear()" title="Bloquear o app" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:10px;cursor:pointer;font-size:13px">🔒 Bloquear</button><span id="syncSt" style="font-size:11px;margin-right:10px"></span><span id="savedAt" style="font-size:12px;color:#cfe0da"></span></header>
 <main><div id="alerta"></div>
 <section id="t-painel">
  <div class="bar">Mês <select id="pMes"></select> Pessoa <select id="pPes"></select>
@@ -65,7 +65,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 </section>
 
 <section id="t-lanc" class="hidden">
- <div class="bar">Mês <select id="lMes"></select> Pessoa <select id="lPes"></select> Tipo <select id="lTipo"></select> Categoria <select id="lCat"></select> Banco/cartão <select id="lBan"></select> Status <select id="lSt"><option value="">Todos</option><option value="pend">Pendentes</option><option value="Pago">Pagos</option></select>
+ <div class="bar">Mês <select id="lMes"></select> Pessoa <select id="lPes"></select> Tipo <select id="lTipo"></select> Categoria <select id="lCat"></select> Banco/cartão <select id="lBan"></select> Status <select id="lSt"><option value="">Todos</option><option value="pend">Pendentes</option><option value="Pago">Pagos</option></select> <button class="b g" onclick="limparFiltros()" title="Tirar todos os filtros">✕ Limpar filtros</button>
   <input id="lBusca" placeholder="buscar descrição…" style="width:180px"><span class="sp" style="flex:1"></span>
   <button class="b g" id="nMes">Abrir próximo mês</button><button class="b" id="lAdd">+ Novo lançamento</button></div>
  <div class="tw"><table id="lTab"></table></div>
@@ -224,7 +224,13 @@ function propagate(){const cm=curM();S.stop=S.stop||{};const SK=S.skip||{};const
  S.rstop=S.rstop||{};S.rskip=S.rskip||{};const rk=o=>base(o.desc)+'|'+o.pessoa;const rl={};S.rec.forEach(o=>{if(o.rep&&!o.hol&&(!rl[rk(o)]||o.mes>rl[rk(o)].mes||(o.mes===rl[rk(o)].mes&&!o.auto)))rl[rk(o)]=o});
  const rh=new Set(S.rec.map(o=>o.mes+'|'+rk(o)));Object.values(rl).forEach(o=>{const st=S.rstop[rk(o)];for(let m=addM(o.mes);m<=H;m=addM(m)){if(m<cm||(st&&m>st)||rh.has(m+'|'+rk(o))||S.rskip[m+'|'+rk(o)])continue;rh.add(m+'|'+rk(o));S.rec.push({...o,id:uid(),mes:m,data:o.data?addDn(o.data,mdiff(o.mes,m)):null,auto:true});n++}});
  return n}
-function save(q){propagate();S.saved=new Date().toISOString();S.dirty=true;schedSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar no navegador — faça backup!')}
+let UNDO=[],REDO=[],lastSnap=null,lastObj=null,NOHIST=false;const snap=()=>JSON.stringify({...S,saved:0,dirty:0});
+function histBtns(){const u=$('btUndo'),r=$('btRedo');if(u){u.disabled=!UNDO.length;u.style.opacity=UNDO.length?1:.4}if(r){r.disabled=!REDO.length;r.style.opacity=REDO.length?1:.4}}
+function histTrack(){propagate();const cur=snap();if(!NOHIST&&lastSnap!==null&&cur!==lastSnap){UNDO.push(lastSnap);if(UNDO.length>40)UNDO.shift();REDO=[]}lastSnap=cur;lastObj=S;histBtns()}
+function histGo(d){const A=d<0?UNDO:REDO,B=d<0?REDO:UNDO;if(!A.length){toast(d<0?'Nada para desfazer':'Nada para refazer');return}B.push(lastSnap);S=JSON.parse(A.pop());lastSnap=snap();lastObj=S;NOHIST=true;try{save()}finally{NOHIST=false}histBtns();toast(d<0?'Desfeito':'Refeito')}
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();histGo(-1)}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();histGo(1)}});
+function limparFiltros(){pendIds=null;['lMes','lPes','lTipo','lCat','lBan','lSt','lBusca'].forEach(i=>{if($(i))$(i).value=''});renderLanc()}
+function save(q){histTrack();S.saved=new Date().toISOString();S.dirty=true;schedSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar no navegador — faça backup!')}
  $('savedAt').textContent='salvo '+new Date(S.saved).toLocaleString('pt-BR');if(!q)render()}
 function months(){const s=new Set([...S.desp.map(o=>o.mes),...S.rec.map(o=>o.mes)]);const now=new Date();s.add(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'));return[...s].sort()}
 function people(){return[...new Set([...S.desp.map(o=>o.pessoa),...S.rec.map(o=>o.pessoa),'Thati'])].sort()}
@@ -749,7 +755,7 @@ $('bReset').onclick=async()=>{if(!await ask('Apagar tudo o que foi editado e vol
 function tab(t){curTab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!=='t-'+t));render()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 ['pMes','pPes','pRange'].forEach(i=>$(i).onchange=renderPainel);
-function render(){initSels();renderAlerta();if(curTab==='imp')renderChips();({painel:renderPainel,lanc:renderLanc,rec:renderRec,dados:renderDados,inv:renderInv}[curTab]||(()=>{}))()}
+function render(){if(lastSnap===null||lastObj!==S){lastSnap=snap();lastObj=S;histBtns()}initSels();renderAlerta();if(curTab==='imp')renderChips();({painel:renderPainel,lanc:renderLanc,rec:renderRec,dados:renderDados,inv:renderInv}[curTab]||(()=>{}))()}
 
 const LK=KEY+'-lock',LH=KEY+'-hash';
 async function sha(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cd:'+t));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
