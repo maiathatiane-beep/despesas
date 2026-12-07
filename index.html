@@ -581,7 +581,7 @@ $('rMes').onchange=renderRec;
 /* ---------- IMPORTAÇÃO ---------- */
 const MON={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12,feb:2,apr:4,may:5,aug:8,sep:9,oct:10,dec:12};
 function mkDate(d,mo,y){d=+d;mo=+mo;if(!y){const now=new Date();y=now.getFullYear();if(mo>now.getMonth()+2)y--}y=+y;if(y<100)y+=2000;if(!(d>=1&&d<=31&&mo>=1&&mo<=12))return null;return`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
-function parseLines(lines){const out=[];
+function parseLines(lines){const out=[];{const J=[];for(let k=0;k<lines.length;k++){const a=String(lines[k]).replace(/\s+/g,' ').trim();if(/^\d{1,2}\s*[\/\.\-\s]\s*(\d{1,2}|[a-zç]{3,})\.?(?:[\/\.\-\s]\d{2,4})?$/i.test(a)&&k+1<lines.length){J.push(a+' '+lines[k+1]);k++}else J.push(lines[k])}lines=J}
  const reV=/(-|−)?\s*(?:R\$\s*)?(-|−)?\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|D|C)?\s*$/i;
  const reD=/^\s*(\d{1,2})\s*[\/\.\-\s]\s*(\d{1,2}|[a-zç]{3})[a-z]*\.?(?:[\/\.\-\s](\d{2,4}))?\s+/i;
  for(let ln of lines){ln=ln.replace(/\s+/g,' ').trim();if(!ln)continue;const md=ln.match(reD),mv=ln.match(reV);if(!md||!mv)continue;
