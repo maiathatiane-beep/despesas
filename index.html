@@ -338,10 +338,10 @@ function renderPainel(){
  const pm=months()[months().indexOf(m)-1];const gPrev=pm?sum(S.desp.filter(o=>o.mes===pm&&(!p||o.pessoa===p)&&o.tipo!=='invest')):0;
  const dv=gPrev?(gas-gPrev)/gPrev*100:0;
  $('kpis').innerHTML=[
-  ['Receitas',brl(rec)],['Gastos (sem reserva)',brl(gas)+(gPrev?` <small class="${dv>0?'neg':'pos'}" style="display:inline">${dv>0?'▲':'▼'} ${Math.abs(dv).toFixed(0)}% vs ${ml(pm)}</small>`:'')],
-  ['Cartão de crédito',brl(car)],['Reserva / investimento',brl(inv)],
-  ['Saldo do mês',`<span class="${rec-gas-inv<0?'neg':'pos'}">${brl(rec-gas-inv)}</span>`],['Ainda não pago',brl(aberto)]
- ].map(([a,b])=>`<div class="k"><small>${a}</small><b>${b}</b></div>`).join('');
+  ['Receitas',brl(rec),'rec'],['Gastos (sem reserva)',brl(gas)+(gPrev?` <small class="${dv>0?'neg':'pos'}" style="display:inline">${dv>0?'▲':'▼'} ${Math.abs(dv).toFixed(0)}% vs ${ml(pm)}</small>`:''),'gas'],
+  ['Cartão de crédito',brl(car),'cartao'],['Reserva / investimento',brl(inv),'invest'],
+  ['Saldo do mês',`<span class="${rec-gas-inv<0?'neg':'pos'}">${brl(rec-gas-inv)}</span>`,'saldo'],['Ainda não pago',brl(aberto),'pend']
+ ].map(([a,b,k])=>`<div class="k" style="cursor:pointer" title="Ver lançamentos" onclick="goKpi('${k}')"><small>${a}</small><b>${b}</b></div>`).join('');
  // donut
  const bc={};D.filter(o=>o.tipo!=='invest').forEach(o=>bc[o.cat]=(bc[o.cat]||0)+ +o.valor);
  const arr=Object.entries(bc).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);const tot=arr.reduce((s,x)=>s+x[1],0);
@@ -363,6 +363,8 @@ function renderPainel(){
  const data=cs.map(mm=>{const o={};S.desp.filter(x=>x.mes===mm&&x.tipo==='cartao'&&(!p||x.pessoa===p)).forEach(x=>o[x.cat]=(o[x.cat]||0)+ +x.valor);return{m:mm,o}});
  $('cStack').innerHTML=stack(data,cats);
 }
+function goKpi(k){const m=$('pMes').value,p=$('pPes').value;if(k==='rec'||k==='saldo'){$('rMes').value=m;tab('rec');return}
+ pendIds=null;$('lMes').value=m;$('lPes').value=p;$('lCat').value='';$('lBan').value='';$('lBusca').value='';$('lTipo').value=(k==='cartao'||k==='invest')?k:'';$('lSt').value=k==='pend'?'pend':'';tab('lanc')}
 function goCat(c){$('lMes').value=$('pMes').value;$('lPes').value=$('pPes').value;$('lTipo').value='';$('lCat').value=c;tab('lanc')}
 function nice(v){const p=Math.pow(10,Math.floor(Math.log10(v||1)));return Math.ceil(v/p/ (v/p>5?2:1))*p*(v/p>5?2:1)}
 function bars(rows){const W=560,H=240,L=58,B=26,mx=nice(Math.max(1,...rows.flatMap(r=>[r.g,r.r])));const bw=(W-L)/rows.length;
