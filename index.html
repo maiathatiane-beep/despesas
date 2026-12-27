@@ -343,7 +343,7 @@ function invAlert(){const t=today(),l=(()=>{const d=new Date();d.setDate(d.getDa
 let pendIds=null;function verPend(ids){pendIds=new Set(ids.split(','));$('lMes').value='';$('lPes').value='';$('lTipo').value='';$('lCat').value='';$('lBan').value='';$('lBusca').value='';$('lSt').value='pend';tab('lanc')}
 function renderCartPag(){const el=$('lCards');if(!el)return;const m=$('lMes').value||defMonth(),p=$('lPes').value;const G={};
  S.desp.filter(o=>o.tipo==='cartao'&&o.mes===m&&(!p||o.pessoa===p)&&o.status!=='Pago').forEach(o=>{const k=o.banco||'SEM CARTÃO';(G[k]=G[k]||[]).push(o)});
- const ks=Object.keys(G).sort();el.innerHTML=ks.length?`<span class="mut" style="font-size:12px">Cartões em aberto em ${ml(m)}:</span>`+ks.map(k=>`<button class="b g" style="padding:5px 12px" title="Marcar toda a fatura como paga" onclick="pagarCartao('${esc(k).replace(/'/g,"\\'")}','${m}')">✓ ${esc(k)} · ${brl(G[k].reduce((s,o)=>s+(+o.valor||0),0))}</button>`).join(''):''}
+ const ks=Object.keys(G).sort();el.innerHTML=ks.length?`<span class="mut" style="font-size:12px">Cartões em aberto em ${ml(m)}:</span>`+ks.map(k=>`<button class="b g" style="padding:5px 12px" title="Marcar toda a fatura como paga" onclick="pagarCartao('${esc(k).replace(/'/g,"\\'")}','${m}')">✓ ${esc(k)} · ${brl(G[k].reduce((s,o)=>s+(+o.valor||0),0))}</button><button class="b g" style="padding:5px 12px" title="Mudar o vencimento da fatura inteira" onclick="abrirVencFatura('${esc(k).replace(/'/g,"\\'")}','${m}')">✎ venc. ${esc(k)}</button>`).join(''):''}
 async function pagarCartao(k,m){const p=$('lPes').value;const L=S.desp.filter(o=>o.tipo==='cartao'&&o.mes===m&&(!p||o.pessoa===p)&&o.status!=='Pago'&&(o.banco||'SEM CARTÃO')===k);if(!L.length)return;
  if(!await ask(`Marcar como paga toda a fatura ${k} de ${ml(m)}? São ${L.length} lançamento(s), total ${brl(L.reduce((s,o)=>s+(+o.valor||0),0))}.`))return;const t=today();L.forEach(o=>{o.status='Pago';o.pagto=o.pagto||t});save();toast(`Fatura ${k} marcada como paga`)}
 async function pagarTudo(ids){const L=ids.split(',');if(!await ask(`Marcar ${L.length} lançamento(s) como pagos?`))return;const t=today();S.desp.forEach(o=>{if(L.includes(o.id)){o.status='Pago';o.pagto=o.pagto||t}});save();toast('Marcados como pagos')}
@@ -524,7 +524,8 @@ function renderCards(L){
    for(const banco of [...new Set(itens.map(o=>o.banco||'SEM CARTÃO'))].sort()){
     const doB=itens.filter(o=>(o.banco||'SEM CARTÃO')===banco);
     const pend=doB.filter(o=>o.status!=='Pago');
-    html+=`<div class="lsub"><span><b>${esc(banco)}</b> · fatura ${m?ml(m):''}<br><small class="mut">${pend.length?pend.length+' lançamento(s) em aberto · '+brl(pend.reduce((a,o)=>a+ +o.valor,0)):'fatura paga ✓'}</small></span>${pend.length&&m?`<button class="b" style="margin-left:auto;padding:7px 14px" onclick="pagarCartao('${esc(banco).replace(/'/g,"\\'")}','${m}')">✓ Pagar fatura</button>`:''}</div>`+doB.map(lcardHTML).join('');
+    const vencFat=doB.map(o=>o.venc).filter(Boolean).sort()[0];
+    html+=`<div class="lsub"><span><b>${esc(banco)}</b> · fatura ${m?ml(m):''}<br><small class="mut">${pend.length?pend.length+' lançamento(s) em aberto · '+brl(pend.reduce((a,o)=>a+ +o.valor,0)):'fatura paga ✓'}${vencFat?' · vence '+vencFat.slice(8,10)+'/'+vencFat.slice(5,7):''}</small></span>${m?`<button class="b g" style="padding:7px 12px" title="Mudar o vencimento da fatura inteira" onclick="abrirVencFatura('${esc(banco).replace(/'/g,"\'")}','${m}')">✎ venc.</button>`:''}${pend.length&&m?`<button class="b" style="margin-left:auto;padding:7px 14px" onclick="pagarCartao('${esc(banco).replace(/'/g,"\\'")}','${m}')">✓ Pagar fatura</button>`:''}</div>`+doB.map(lcardHTML).join('');
    }
   }else html+=itens.map(lcardHTML).join('');
  }
@@ -568,6 +569,40 @@ function abrirFiltrosReal(){
  w.querySelector('#fAplicar').onclick=()=>{
   campos.forEach(([id])=>{$(id).value=w.querySelector('#f_'+id).value});
   pendIds=null;w.remove();renderLanc()};
+}
+function abrirVencFatura(banco,m){
+ const L=S.desp.filter(o=>o.tipo==='cartao'&&o.mes===m&&(o.banco||'SEM CARTÃO')===banco);
+ if(!L.length)return;
+ const atual=L.map(o=>o.venc).filter(Boolean).sort()[0]||'';
+ const w=document.createElement('div');
+ w.style.cssText='position:fixed;inset:0;background:rgba(61,42,58,.35);display:flex;align-items:flex-end;justify-content:center;z-index:98';
+ w.innerHTML=`<div class="card" style="width:100%;max-width:520px;border-radius:24px 24px 0 0;margin:0;text-transform:none">
+  <h3 style="font-size:18px;text-transform:none;letter-spacing:0">Vencimento da fatura ${esc(banco)} · ${ml(m)}</h3>
+  <p class="mut" style="margin-top:0">A nova data vale para os ${L.length} lançamento(s) dessa fatura de uma vez.</p>
+  <label style="display:block"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:6px">Data de vencimento</span>
+  <input type="date" id="vFatData" value="${atual}" style="width:100%;padding:13px 14px;border-radius:14px;font-size:16px"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="vFatFut" checked> aplicar também às faturas seguintes desse cartão (mesmo dia, meses seguintes)</label>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+   <button class="b g" id="vFatX" style="padding:13px 26px;font-size:15px;text-transform:none">Cancelar</button>
+   <button class="b" id="vFatOk" style="padding:13px 26px;font-size:15px;text-transform:none">Aplicar</button>
+  </div></div>`;
+ document.body.appendChild(w);
+ w.onclick=e=>{if(e.target===w)w.remove()};
+ w.querySelector('#vFatX').onclick=()=>w.remove();
+ w.querySelector('#vFatOk').onclick=()=>{
+  const nova=w.querySelector('#vFatData').value;
+  if(!nova)return toast('Escolha a data de vencimento');
+  const fut=w.querySelector('#vFatFut').checked;
+  let n=0;
+  S.desp.forEach(o=>{
+   if(o.tipo!=='cartao'||(o.banco||'SEM CARTÃO')!==banco)return;
+   if(o.mes===m){o.venc=nova;n++}
+   else if(fut&&o.mes>m){
+     const alvo=addM(nova.slice(0,7),mdiff(m,o.mes));
+     const ultimo=new Date(+alvo.slice(0,4),+alvo.slice(5),0).getDate();
+     o.venc=alvo+'-'+String(Math.min(+nova.slice(8),ultimo)).padStart(2,'0');n++;
+   }});
+  w.remove();save();toast(`Vencimento atualizado em ${n} lançamento(s) ✓`)};
 }
 function toggleGrupo(t){gruposFechados.has(t)?gruposFechados.delete(t):gruposFechados.add(t);renderLanc()}
 function toggleSel(id){selIds.has(id)?selIds.delete(id):selIds.add(id);renderLanc()}
