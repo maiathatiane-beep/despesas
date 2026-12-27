@@ -249,7 +249,7 @@ function initSels(){
  const ms=[addM(months().slice(-1)[0]),...months()].filter((x,i,a)=>a.indexOf(x)===i).sort().reverse().map(m=>[m,ml(m)]);
  invS();for(const id of['pMes','lMes','rMes','iMes','vMes']){const e=$(id);const first=!e.dataset.init;fillSel(e,ms,true,id==='lMes'?'Todos':null);if(first){e.value=defMonth();e.dataset.init=1}}
  for(const id of['pPes','lPes'])fillSel($(id),people(),true,'Todos');fillSel($('iPes'),people(),true);if(!$('iPes').dataset.s){$('iPes').value='Thati';$('iPes').dataset.s=1}
- fillSel($('lTipo'),Object.entries(TIPOS),true,'Todos');fillSel($('lCat'),Object.keys(S.cats),true,'Todas');fillSel($('lBan'),[...banks().map(b=>[b,b]),['__','(sem banco)']],true,'Todos');
+ fillSel($('lTipo'),[...Object.entries(TIPOS),['__seminv','Tudo menos investimento/reserva']],true,'Todos');fillSel($('lCat'),Object.keys(S.cats),true,'Todas');fillSel($('lBan'),[...banks().map(b=>[b,b]),['__','(sem banco)']],true,'Todos');
 }
 function colorOf(c){if(c==='Outros')return '#cdbfc7';const k=Object.keys(S.cats);return PAL[k.indexOf(c)%PAL.length]||'#999'}
 
@@ -364,7 +364,7 @@ function renderPainel(){
  $('cStack').innerHTML=stack(data,cats);
 }
 function goKpi(k){const m=$('pMes').value,p=$('pPes').value;if(k==='rec'||k==='saldo'){$('rMes').value=m;tab('rec');return}
- pendIds=null;$('lMes').value=m;$('lPes').value=p;$('lCat').value='';$('lBan').value='';$('lBusca').value='';$('lTipo').value=(k==='cartao'||k==='invest')?k:'';$('lSt').value=k==='pend'?'pend':'';tab('lanc')}
+ pendIds=null;$('lMes').value=m;$('lPes').value=p;$('lCat').value='';$('lBan').value='';$('lBusca').value='';$('lTipo').value=(k==='cartao'||k==='invest')?k:'__seminv';$('lSt').value=k==='pend'?'pend':'';tab('lanc')}
 function goCat(c){$('lMes').value=$('pMes').value;$('lPes').value=$('pPes').value;$('lTipo').value='';$('lCat').value=c;tab('lanc')}
 function nice(v){const p=Math.pow(10,Math.floor(Math.log10(v||1)));return Math.ceil(v/p/ (v/p>5?2:1))*p*(v/p>5?2:1)}
 function bars(rows){const W=560,H=240,L=58,B=26,mx=nice(Math.max(1,...rows.flatMap(r=>[r.g,r.r])));const bw=(W-L)/rows.length;
@@ -383,7 +383,7 @@ function stack(data,cats){const W=560,H=240,L=58,B=26;const tots=data.map(d=>Obj
 let sortK='mes',sortD=-1;
 function renderLanc(){renderCartPag();
  const m=$('lMes').value,p=$('lPes').value,t=$('lTipo').value,c=$('lCat').value,bn=$('lBan').value,q=norm($('lBusca').value).trim();
- let L=S.desp.filter(o=>(!pendIds||pendIds.has(o.id))&&(!m||o.mes===m)&&(!p||o.pessoa===p)&&(!t||o.tipo===t)&&(!c||o.cat===c)&&(!bn||(bn==='__'?!o.banco:o.banco===bn))&&(!$('lSt').value||($('lSt').value==='pend'?isPend(o):o.status==='Pago'))&&(!q||norm(o.desc).includes(q)));
+ let L=S.desp.filter(o=>(!pendIds||pendIds.has(o.id))&&(!m||o.mes===m)&&(!p||o.pessoa===p)&&(!t||(t==='__seminv'?o.tipo!=='invest':o.tipo===t))&&(!c||o.cat===c)&&(!bn||(bn==='__'?!o.banco:o.banco===bn))&&(!$('lSt').value||($('lSt').value==='pend'?isPend(o):o.status==='Pago'))&&(!q||norm(o.desc).includes(q)));
  L.sort((a,b)=>{const x=a[sortK]??'',y=b[sortK]??'';return(typeof x==='number'?x-y:String(x).localeCompare(String(y)))*sortD});
  const cats=Object.keys(S.cats),ps=people();
  const H=[['mes','Mês'],['desc','Descrição'],['valor','Valor',1],['tipo','Tipo'],['cat','Categoria'],['pessoa','Pessoa'],['banco','Banco/cartão'],['data','Data compra'],['venc','Vencimento'],['status','Status'],['obs','Comentário']];
@@ -400,7 +400,7 @@ function renderLanc(){renderCartPag();
   <td><select data-f="status">${['','Em aberto','Pago','Atrasado'].map(x=>`<option ${x===(o.status||'')?'selected':''}>${x}</option>`).join('')}</select></td>
   <td><input data-f="obs" value="${esc(o.obs)}"></td><td><button class="x" title="Excluir" onclick="delD('${o.id}')">×</button></td></tr>`).join('');
  const tot=L.reduce((s,o)=>s+ +o.valor,0);const byB={};L.forEach(o=>{const k=o.banco||'(sem banco)';byB[k]=(byB[k]||0)+ +o.valor});
- const f=[pendIds&&'avisos de pendência',m&&ml(m),p,t&&TIPOS[t],c,bn&&(bn==='__'?'sem banco':bn),$('lSt').value&&($('lSt').value==='pend'?'pendentes':'pagos'),q&&'"'+q.trim()+'"'].filter(Boolean).join(' · ')||'todos os lançamentos';
+ const f=[pendIds&&'avisos de pendência',m&&ml(m),p,t&&(t==='__seminv'?'sem investimento/reserva':TIPOS[t]),c,bn&&(bn==='__'?'sem banco':bn),$('lSt').value&&($('lSt').value==='pend'?'pendentes':'pagos'),q&&'"'+q.trim()+'"'].filter(Boolean).join(' · ')||'todos os lançamentos';
  const bb=Object.entries(byB).sort((a,b)=>b[1]-a[1]);
  $('lTot').innerHTML=`<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="mut">Total do filtro (${esc(f)}):</span><b style="font-size:22px">${brl(tot)}</b><span class="mut">${L.length} lançamentos</span></div>`+
   (bb.length>1?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${bb.map(([k,v])=>`<button class="b g" style="padding:4px 10px" onclick="$('lBan').value='${k==='(sem banco)'?'__':esc(k)}';renderLanc()">${esc(k)}: <b>${brl(v)}</b></button>`).join('')}</div>`:'')+
@@ -423,7 +423,7 @@ async function delD(id){const o=S.desp.find(x=>x.id===id);const pm=o.desc.match(
  if(r===2){const del=new Set([id,...fut.map(x=>x.id)]);S.desp=S.desp.filter(x=>!del.has(x.id));S.stop[pm?'P|'+base(o.desc)+'|'+(+pm[2]):'F|'+base(o.desc)+'|'+o.pessoa]=addM(o.mes,-1)}
  else{S.desp=S.desp.filter(x=>x.id!==id);S.skip=S.skip||{};S.skip[o.mes+'|'+base(o.desc)+'|'+o.pessoa]=1;if(!pm&&!fut.length)S.stop['F|'+base(o.desc)+'|'+o.pessoa]=addM(o.mes,-1)}
  save()}
-$('lAdd').onclick=()=>{const m=$('lMes').value||defMonth();S.desp.unshift({id:uid(),mes:m,desc:'NOVO LANÇAMENTO',valor:0,tipo:$('lTipo').value||'cartao',cat:'Outros',pessoa:$('lPes').value||'Thati',banco:($('lBan').value&&$('lBan').value!=='__')?$('lBan').value:'',status:'Em aberto',obs:'',data:null,venc:null,pagto:null});
+$('lAdd').onclick=()=>{const m=$('lMes').value||defMonth();S.desp.unshift({id:uid(),mes:m,desc:'NOVO LANÇAMENTO',valor:0,tipo:($('lTipo').value&&$('lTipo').value!=='__seminv')?$('lTipo').value:'cartao',cat:'Outros',pessoa:$('lPes').value||'Thati',banco:($('lBan').value&&$('lBan').value!=='__')?$('lBan').value:'',status:'Em aberto',obs:'',data:null,venc:null,pagto:null});
  $('lMes').value=m;sortK='__';save();const i=$('lTab').querySelector('tr[data-id] input[data-f=desc]');i&&(i.focus(),i.select())};
 ['lMes','lPes','lTipo','lCat','lBan','lSt'].forEach(i=>$(i).onchange=()=>{pendIds=null;renderLanc()});$('lBusca').oninput=()=>{pendIds=null;renderLanc()};
 
