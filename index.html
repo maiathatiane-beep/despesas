@@ -76,7 +76,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
  .monthnav b{font-size:14px;min-width:64px;text-align:center;color:var(--ink);text-transform:none}
  #lBusca{flex:1;min-width:0;width:auto!important;padding:11px 14px;border-radius:14px;font-size:14px}
  #btFiltros{flex:none;padding:11px 18px;font-size:14px}
- #filtrosExtra{order:2}
+ #filtrosExtra{display:none!important}
  #lChips{order:3}
  #lTot{order:4;position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;border:0;border-radius:14px;padding:10px 14px!important;margin:0 0 12px;box-shadow:var(--sh)}
  #lTot .lTotBancos{display:none!important}
@@ -129,7 +129,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 
 <section id="t-lanc" class="hidden">
  <div class="hintLanc">Arraste um cartão para a <b>direita</b> (pagar) ou para a <b>esquerda</b> (apagar). Para a fatura inteira, use o botão <b>Pagar fatura</b> no grupo do cartão. Toque num cartão para editar; segure o dedo para selecionar vários avulsos.</div>
- <div class="bar" id="lBar"><span class="barLbl">Mês</span> <span class="monthnav"><button onclick="mudarMesLancReal(-1)">‹</button><b id="lMesLabel">—</b><button onclick="mudarMesLancReal(1)">›</button></span><select id="lMes"></select> <input id="lBusca" placeholder="Buscar descrição…" style="width:180px"> <button class="b g" id="btFiltros" onclick="$('filtrosExtra').classList.toggle('aberto')">Filtros <span id="filtrosN"></span></button>
+ <div class="bar" id="lBar"><span class="barLbl">Mês</span> <span class="monthnav"><button onclick="mudarMesLancReal(-1)">‹</button><b id="lMesLabel">—</b><button onclick="mudarMesLancReal(1)">›</button></span><select id="lMes"></select> <input id="lBusca" placeholder="Buscar descrição…" style="width:180px"> <button class="b g" id="btFiltros" onclick="abrirFiltrosReal()">Filtros <span id="filtrosN"></span></button>
   <span id="filtrosExtra">Pessoa <select id="lPes"></select> Tipo <select id="lTipo"></select> Categoria <select id="lCat"></select> Banco/cartão <select id="lBan"></select> Status <select id="lSt"><option value="">Todos</option><option value="pend">Pendentes</option><option value="Pago">Pagos</option></select> <button class="b g" onclick="limparFiltros()" title="Tirar todos os filtros">✕ Limpar filtros</button></span>
   <span class="sp" style="flex:1"></span>
   <button class="b g" id="nMes">Abrir próximo mês</button><button class="b" id="lAdd">+ Novo lançamento</button></div>
@@ -547,6 +547,28 @@ function renderCards(L){
  renderBulk();renderChipsFiltros();
 }
 function mudarMesLancReal(d){const ms=months();let i=ms.indexOf($('lMes').value||curM())+d;i=Math.max(0,Math.min(ms.length-1,i));$('lMes').value=ms[i];pendIds=null;renderLanc()}
+function abrirFiltrosReal(){
+ const campos=[['lPes','Pessoa'],['lTipo','Tipo'],['lCat','Categoria'],['lBan','Banco/cartão'],['lSt','Status']];
+ const w=document.createElement('div');
+ w.style.cssText='position:fixed;inset:0;background:rgba(61,42,58,.35);display:flex;align-items:flex-end;justify-content:center;z-index:98';
+ w.innerHTML=`<div class="card" style="width:100%;max-width:560px;border-radius:24px 24px 0 0;margin:0;max-height:92vh;overflow:auto;text-transform:none">
+  <h3 style="font-size:20px;text-transform:none;letter-spacing:0">Filtros</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 12px">
+  ${campos.map(([id,rot],i)=>`<label style="${i===campos.length-1?'grid-column:1/3':''}"><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:6px">${rot}</span>
+   <select id="f_${id}" style="width:100%;padding:13px 14px;border-radius:14px;font-size:15px;text-transform:none">${$(id).innerHTML}</select></label>`).join('')}
+  </div>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+   <button class="b g" id="fLimpar" style="padding:13px 26px;font-size:15px;text-transform:none">Limpar</button>
+   <button class="b" id="fAplicar" style="padding:13px 26px;font-size:15px;text-transform:none">Aplicar</button>
+  </div></div>`;
+ document.body.appendChild(w);
+ campos.forEach(([id])=>{w.querySelector('#f_'+id).value=$(id).value});
+ w.onclick=e=>{if(e.target===w)w.remove()};
+ w.querySelector('#fLimpar').onclick=()=>campos.forEach(([id])=>{w.querySelector('#f_'+id).value=''});
+ w.querySelector('#fAplicar').onclick=()=>{
+  campos.forEach(([id])=>{$(id).value=w.querySelector('#f_'+id).value});
+  pendIds=null;w.remove();renderLanc()};
+}
 function toggleGrupo(t){gruposFechados.has(t)?gruposFechados.delete(t):gruposFechados.add(t);renderLanc()}
 function toggleSel(id){selIds.has(id)?selIds.delete(id):selIds.add(id);renderLanc()}
 function renderBulk(){
