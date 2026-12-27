@@ -57,6 +57,8 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 #bulkBar{position:fixed;left:12px;right:12px;bottom:88px;z-index:60;background:var(--plum);color:#fff;border-radius:16px;padding:10px 12px;display:none;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(61,42,58,.35)}
 #bulkBar button{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 #bulkBar select{background:#fff}
+.monthnav{display:none}
+.hintLanc{display:none}
 .freqChip{background:var(--p6);border:1px solid var(--p8);color:var(--plum);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 .segQ{display:flex;background:var(--p7);border-radius:999px;padding:3px;gap:3px}.segQ button{flex:1;border:0;background:transparent;padding:8px;border-radius:999px;cursor:pointer;font:inherit;font-weight:700;color:var(--mut)}.segQ button.on{background:#fff;color:var(--plum);box-shadow:0 2px 8px rgba(0,0,0,.1)}
 @media(max-width:760px){
@@ -65,12 +67,32 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
  #btFiltros{display:inline-block}
  #filtrosExtra{display:none;flex-basis:100%;flex-wrap:wrap;gap:8px 10px;align-items:center}
  #filtrosExtra.aberto{display:flex}
- #lTot{position:fixed;left:12px;right:88px;bottom:12px;z-index:40;margin:0;padding:9px 14px!important;border-radius:16px}
+ #t-lanc:not(.hidden){display:flex;flex-direction:column}
+ .hintLanc{display:block;order:0;background:#fff9f0;border:1px solid #f6d9b5;border-radius:14px;padding:10px 14px;font-size:13.5px;margin-bottom:12px;text-transform:none}
+ #lBar{order:1;flex-wrap:nowrap!important;gap:8px;margin-bottom:10px}
+ #lBar .barLbl,#lMes,#nMes,#lAdd,#lBar .sp{display:none!important}
+ .monthnav{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:var(--sh);flex:none}
+ .monthnav button{border:0;background:transparent;width:30px;height:30px;border-radius:50%;font-size:16px;color:var(--plum);cursor:pointer;padding:0}
+ .monthnav b{font-size:14px;min-width:64px;text-align:center;color:var(--ink);text-transform:none}
+ #lBusca{flex:1;min-width:0;width:auto!important;padding:11px 14px;border-radius:14px;font-size:14px}
+ #btFiltros{flex:none;padding:11px 18px;font-size:14px}
+ #filtrosExtra{order:2}
+ #lChips{order:3}
+ #lTot{order:4;position:sticky;top:0;z-index:5;background:var(--plum);color:#fff;border:0;border-radius:14px;padding:10px 14px!important;margin:0 0 12px;box-shadow:var(--sh)}
  #lTot .lTotBancos{display:none!important}
- #lTot b{font-size:15px!important}
- #lTot .lTotLinha{display:flex!important;justify-content:space-between;gap:8px!important;font-size:11px;flex-wrap:nowrap!important}
- #lTot .lTotLinha>span{display:flex;flex-direction:column;line-height:1.25}
- #t-lanc{padding-bottom:76px}
+ #lTot .lTotLinha{display:flex!important;gap:14px;align-items:baseline;flex-wrap:nowrap!important;text-transform:none}
+ #lTot .lTotLinha>span{display:flex;flex-direction:column;line-height:1.3;color:rgba(255,255,255,.75);font-size:12.5px}
+ #lTot .lTotLinha>span:last-child{margin-left:auto;text-align:right}
+ #lTot b{color:#fff!important;font-size:17px!important}
+ #lCards{display:none!important}
+ #lCardsList{order:5}
+ #t-lanc .tw{order:6}
+ .lcard{text-transform:none}
+ .lcard .desc{font-size:15px}
+ .lcard .val{font-size:15px;color:var(--ink)}
+ .lcard .st{margin-left:auto;font-weight:600}
+ .lsub{text-transform:none}
+ .lgroup{text-transform:uppercase;letter-spacing:.05em}
  .lgroup{margin:14px 0 6px;font-weight:700;color:var(--plum);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
  .lsub{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:6px 0 8px;box-shadow:var(--sh);flex-wrap:wrap}
  .lsub b{color:var(--plum)}
@@ -106,7 +128,8 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 </section>
 
 <section id="t-lanc" class="hidden">
- <div class="bar">Mês <select id="lMes"></select> <input id="lBusca" placeholder="buscar descrição…" style="width:180px"> <button class="b g" id="btFiltros" onclick="$('filtrosExtra').classList.toggle('aberto')">Filtros <span id="filtrosN"></span></button>
+ <div class="hintLanc">Arraste um cartão para a <b>direita</b> (pagar) ou para a <b>esquerda</b> (apagar). Para a fatura inteira, use o botão <b>Pagar fatura</b> no grupo do cartão. Toque num cartão para editar; segure o dedo para selecionar vários avulsos.</div>
+ <div class="bar" id="lBar"><span class="barLbl">Mês</span> <span class="monthnav"><button onclick="mudarMesLancReal(-1)">‹</button><b id="lMesLabel">—</b><button onclick="mudarMesLancReal(1)">›</button></span><select id="lMes"></select> <input id="lBusca" placeholder="Buscar descrição…" style="width:180px"> <button class="b g" id="btFiltros" onclick="$('filtrosExtra').classList.toggle('aberto')">Filtros <span id="filtrosN"></span></button>
   <span id="filtrosExtra">Pessoa <select id="lPes"></select> Tipo <select id="lTipo"></select> Categoria <select id="lCat"></select> Banco/cartão <select id="lBan"></select> Status <select id="lSt"><option value="">Todos</option><option value="pend">Pendentes</option><option value="Pago">Pagos</option></select> <button class="b g" onclick="limparFiltros()" title="Tirar todos os filtros">✕ Limpar filtros</button></span>
   <span class="sp" style="flex:1"></span>
   <button class="b g" id="nMes">Abrir próximo mês</button><button class="b" id="lAdd">+ Novo lançamento</button></div>
@@ -485,10 +508,11 @@ function lcardHTML(o){
  return `<div class="swipeWrap"><div class="swipeBg" style="background:linear-gradient(90deg,var(--grn) 50%,var(--red) 50%)"><span>✓ Pago</span><span>Apagar 🗑</span></div>
  <div class="lcard ${selIds.has(o.id)?'sel':''}" data-id="${o.id}">
   <div class="l1"><span class="desc">${selIds.has(o.id)?'☑ ':''}${esc(o.desc)}</span><span class="val">${brl(o.valor)}</span></div>
-  <div class="l2"><span class="dot" style="background:${statusDot(o)}"></span><span>${esc(o.cat)}</span>${o.banco?`<span>· ${esc(o.banco)}</span>`:''}<span>· ${esc(o.pessoa)}</span>${o.venc?`<span>· vence ${o.venc.slice(8,10)}/${o.venc.slice(5,7)}</span>`:''}<span>· ${o.status||'Em aberto'}</span></div>
+  <div class="l2"><span class="dot" style="background:${statusDot(o)}"></span><span>${esc(o.cat)}</span>${o.banco?`<span>· ${esc(o.banco)}</span>`:''}<span>· ${esc(o.pessoa)}</span>${o.venc?`<span>· vence ${o.venc.slice(8,10)}/${o.venc.slice(5,7)}</span>`:''}<span class="st" style="color:${o.status==='Pago'?'var(--grn)':'#d98a2b'}">${o.status||'Em aberto'}</span></div>
  </div></div>`}
 function renderCards(L){
  const el=$('lCardsList');if(!el)return;
+ const lb=$('lMesLabel');if(lb)lb.textContent=$('lMes').value?ml($('lMes').value):'todos';
  const m=$('lMes').value;
  let html='';
  for(const tipo of Object.keys(TIPOS)){
@@ -522,6 +546,7 @@ function renderCards(L){
  });
  renderBulk();renderChipsFiltros();
 }
+function mudarMesLancReal(d){const ms=months();let i=ms.indexOf($('lMes').value||curM())+d;i=Math.max(0,Math.min(ms.length-1,i));$('lMes').value=ms[i];pendIds=null;renderLanc()}
 function toggleGrupo(t){gruposFechados.has(t)?gruposFechados.delete(t):gruposFechados.add(t);renderLanc()}
 function toggleSel(id){selIds.has(id)?selIds.delete(id):selIds.add(id);renderLanc()}
 function renderBulk(){
