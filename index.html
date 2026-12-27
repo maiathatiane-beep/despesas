@@ -65,7 +65,10 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
  #btFiltros{display:inline-block}
  #filtrosExtra{display:none;flex-basis:100%;flex-wrap:wrap;gap:8px 10px;align-items:center}
  #filtrosExtra.aberto{display:flex}
- #lTot{position:sticky;bottom:84px;z-index:40}
+ #lTot{position:sticky;bottom:12px;z-index:40;margin-right:76px;padding:9px 14px!important;border-radius:16px}
+ #lTot .lTotBancos{display:none!important}
+ #lTot b{font-size:16px!important}
+ #lTot .lTotLinha{gap:8px!important;font-size:12px}
  .lgroup{margin:14px 0 6px;font-weight:700;color:var(--plum);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
  .lsub{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:6px 0 8px;box-shadow:var(--sh);flex-wrap:wrap}
  .lsub b{color:var(--plum)}
@@ -600,8 +603,9 @@ function renderLanc(){renderCartPag();
  const tot=L.reduce((s,o)=>s+ +o.valor,0);const byB={};L.forEach(o=>{const k=o.banco||'(sem banco)';byB[k]=(byB[k]||0)+ +o.valor});
  const f=[pendIds&&'avisos de pendência',m&&ml(m),p,t&&(t==='__seminv'?'sem investimento/reserva':TIPOS[t]),c,bn&&(bn==='__'?'sem banco':bn),$('lSt').value&&($('lSt').value==='pend'?'pendentes':'pagos'),q&&'"'+q.trim()+'"'].filter(Boolean).join(' · ')||'todos os lançamentos';
  const bb=Object.entries(byB).sort((a,b)=>b[1]-a[1]);
- $('lTot').innerHTML=`<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="mut">Total do filtro (${esc(f)}):</span><b style="font-size:22px">${brl(tot)}</b><span class="mut">${L.length} lançamentos</span></div>`+
-  (bb.length>1?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${bb.map(([k,v])=>`<button class="b g" style="padding:4px 10px" onclick="$('lBan').value='${k==='(sem banco)'?'__':esc(k)}';renderLanc()">${esc(k)}: <b>${brl(v)}</b></button>`).join('')}</div>`:'')+
+ const pendTot=L.filter(o=>o.status!=='Pago'&&o.tipo!=='invest').reduce((a,o)=>a+ +o.valor,0);
+ $('lTot').innerHTML=`<div class="lTotLinha" style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="mut">Total (${esc(f)}):</span><b style="font-size:22px">${brl(tot)}</b><span class="mut">ainda não pago <b style="font-size:13px;color:var(--red)">${brl(pendTot)}</b></span><span class="mut">${L.length} lançamentos</span></div>`+
+  (bb.length>1?`<div class="lTotBancos" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${bb.map(([k,v])=>`<button class="b g" style="padding:4px 10px" onclick="$('lBan').value='${k==='(sem banco)'?'__':esc(k)}';renderLanc()">${esc(k)}: <b>${brl(v)}</b></button>`).join('')}</div>`:'')+
   (L.length>800?'<p class="mut">Mostrando os 800 primeiros na tabela — o total considera todos.</p>':'');
  $('dlBan').innerHTML=banks().map(b=>`<option value="${esc(b)}">`).join('');
  renderCards(L);
