@@ -831,6 +831,8 @@ async function boot(){if(localStorage.getItem(LK))await telaBloqueio();if((MODE=
  if(!S)fresh();await pull(true);if(!S)fresh();
 if(propagate())save(true);initSels();['pMes','lMes','rMes','iMes'].forEach(i=>{const e=$(i);if(![...e.options].some(o=>o.value===curM()))e.insertAdjacentHTML('afterbegin',`<option value="${curM()}">${ml(curM())}</option>`);e.value=curM()});curTab='lanc';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='lanc'));document.querySelectorAll('main>section').forEach(x=>x.classList.toggle('hidden',x.id!=='t-lanc'));$('savedAt').textContent=S.saved?'salvo '+new Date(S.saved).toLocaleString('pt-BR'):'';render();}
 boot();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const tinhaSW=!!navigator.serviceWorker.controller;let recarregou=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinhaSW&&!recarregou){recarregou=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
 window.addEventListener('load',()=>{if(navigator.onLine)libs().catch(()=>{})});
 </script></body></html>
