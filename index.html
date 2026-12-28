@@ -113,7 +113,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 <span class="sp"></span><button id="btTema" onclick="trocaTema()" title="Trocar cor (rosa/azul)"></button><button id="btUndo" onclick="histGo(-1)" title="Desfazer (Ctrl+Z)" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:6px;cursor:pointer;font-size:15px">↶</button><button id="btRedo" onclick="histGo(1)" title="Refazer (Ctrl+Y)" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:10px;cursor:pointer;font-size:15px">↷</button><button id="btLock" onclick="bloquear()" title="Bloquear o app" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:4px 10px;margin-right:10px;cursor:pointer;font-size:13px">🔒 Bloquear</button><span id="syncSt" style="font-size:11px;margin-right:10px"></span><span id="savedAt" style="font-size:12px;color:#cfe0da"></span></header>
 <main><div id="alerta"></div>
 <section id="t-painel">
- <div class="bar">Mês <select id="pMes"></select> Pessoa <select id="pPes"></select>
+ <div class="bar">Mês <select id="pMes"></select>
   <span class="mut">Período do gráfico de evolução:</span> <select id="pRange"><option value="6">6 meses</option><option value="12" selected>12 meses</option><option value="999">tudo</option></select></div>
  <div id="pBanner"></div>
  <div class="kpis" id="kpis"></div>
@@ -315,7 +315,7 @@ function defMonth(){const ms=months();const now=new Date();const nm=now.getFullY
 function initSels(){
  const ms=[addM(months().slice(-1)[0]),...months()].filter((x,i,a)=>a.indexOf(x)===i).sort().reverse().map(m=>[m,ml(m)]);
  invS();for(const id of['pMes','lMes','rMes','iMes','vMes']){const e=$(id);const first=!e.dataset.init;fillSel(e,ms,true,id==='lMes'?'Todos':null);if(first){e.value=defMonth();e.dataset.init=1}}
- for(const id of['pPes','lPes'])fillSel($(id),people(),true,'Todos');fillSel($('iPes'),people(),true);if(!$('iPes').dataset.s){$('iPes').value='Thati';$('iPes').dataset.s=1}
+ fillSel($('lPes'),people(),true,'Todos');fillSel($('iPes'),people(),true);if(!$('iPes').dataset.s){$('iPes').value='Thati';$('iPes').dataset.s=1}
  fillSel($('lTipo'),[...Object.entries(TIPOS),['__seminv','Tudo menos investimento/reserva']],true,'Todos');fillSel($('lCat'),Object.keys(S.cats),true,'Todas');fillSel($('lBan'),[...banks().map(b=>[b,b]),['__','(sem banco)']],true,'Todos');
 }
 function colorOf(c){if(c==='Outros')return '#cdbfc7';const k=Object.keys(S.cats);return PAL[k.indexOf(c)%PAL.length]||'#999'}
@@ -439,7 +439,7 @@ function lancarSobra(fm,pes){const v=nv($('sobraValor').value);if(!(v>0)){toast(
 function dispensarSobra(fm){S.fechDismiss=S.fechDismiss||{};S.fechDismiss[fm]=1;save();renderPainel();toast('Tudo bem — nada foi lançado')}
 function mesFechado(m,p){const it=S.desp.filter(o=>o.mes===m&&o.tipo!=='invest'&&(!p||o.pessoa===p));return it.length>0&&it.every(o=>o.status==='Pago'||+o.valor<=0)}
 function renderPainel(){
- const m=$('pMes').value,p=$('pPes').value;
+ const m=$('pMes').value,p='Thati';
  const D=S.desp.filter(o=>o.mes===m&&(!p||o.pessoa===p)),R=S.rec.filter(o=>o.mes===m&&(!p||o.pessoa===p));
  const sum=a=>a.reduce((s,o)=>s+(+o.valor||0),0);
  const rec=sum(R),inv=sum(D.filter(o=>o.tipo==='invest')),gas=sum(D.filter(o=>o.tipo!=='invest')),car=sum(D.filter(o=>o.tipo==='cartao'));
@@ -504,9 +504,9 @@ function renderPainel(){
  $('cExcesso').innerHTML=linhas.length?linhas.map(l=>{const dif=l.gasto-l.media;const cls=l.pct>100?'over':(l.pct>=75?'warn':'');
    return `<div class="excrow" onclick="goCat('${esc(l.c)}')"><div style="display:flex;gap:8px"><span style="flex:1">${esc(l.c)} <small class="mut">(média ${brl(l.media)})</small></span><b class="${dif>0?'neg':'pos'}">${dif>0?'+':''}${brl(dif)}</b></div><div class="barwrap"><div class="barfill ${cls}" style="width:${Math.min(100,l.pct)}%"></div></div></div>`}).join(''):'<p class="mut">Sem dados suficientes ainda.</p>';
 }
-function goKpi(k){const m=$('pMes').value,p=$('pPes').value;if(k==='rec'||k==='saldo'){$('rMes').value=m;tab('rec');return}
+function goKpi(k){const m=$('pMes').value,p='Thati';if(k==='rec'||k==='saldo'){$('rMes').value=m;tab('rec');return}
  pendIds=null;$('lMes').value=m;$('lPes').value=p;$('lCat').value='';$('lBan').value='';$('lBusca').value='';$('lTipo').value=(k==='cartao'||k==='invest')?k:'__seminv';$('lSt').value=k==='pend'?'pend':'';tab('lanc')}
-function goCat(c){$('lMes').value=$('pMes').value;$('lPes').value=$('pPes').value;$('lTipo').value='';$('lCat').value=c;tab('lanc')}
+function goCat(c){$('lMes').value=$('pMes').value;$('lPes').value='Thati';$('lTipo').value='';$('lCat').value=c;tab('lanc')}
 function nice(v){const p=Math.pow(10,Math.floor(Math.log10(v||1)));return Math.ceil(v/p/ (v/p>5?2:1))*p*(v/p>5?2:1)}
 function bars(rows){const W=560,H=240,L=58,B=26,mx=nice(Math.max(1,...rows.flatMap(r=>[r.g,r.r])));const bw=(W-L)/rows.length;
  let s='';for(let i=0;i<=4;i++){const y=H-B-(H-B-10)*i/4;s+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--p5)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#6b7470">${(mx*i/4/1000).toFixed(1)}k</text>`}
@@ -1199,7 +1199,7 @@ $('bReset').onclick=async()=>{if(!await ask('Apagar tudo o que foi editado e vol
 /* ---------- NAV ---------- */
 function tab(t){curTab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!=='t-'+t));render()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-['pMes','pPes','pRange'].forEach(i=>$(i).onchange=renderPainel);
+['pMes','pRange'].forEach(i=>$(i).onchange=renderPainel);
 function render(){const ft=$('ftInfo');if(ft&&S)ft.textContent='última alteração '+(S.saved?new Date(S.saved).toLocaleString('pt-BR'):'—');if(lastSnap===null||lastObj!==S){lastSnap=snap();lastObj=S;histBtns()}initSels();renderAlerta();if(curTab==='imp')renderChips();({painel:renderPainel,lanc:renderLanc,rec:renderRec,dados:renderDados,inv:renderInv}[curTab]||(()=>{}))()}
 
 const LK=KEY+'-lock',LH=KEY+'-hash';
