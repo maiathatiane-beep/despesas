@@ -433,6 +433,10 @@ function rapido(){
 /* ---------- PAINEL ---------- */
 const tip=$('tip');function tipOn(e,t){tip.innerHTML=t;tip.style.display='block';tip.style.left=e.clientX+12+'px';tip.style.top=e.clientY+12+'px'}function tipOff(){tip.style.display='none'}
 document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');t?tipOn(e,t.dataset.tip):tipOff()});
+function lancarSobra(fm,pes){const v=nv($('sobraValor').value);if(!(v>0)){toast('Informe um valor maior que zero');return}
+ const nx=addM(fm);S.rec.push({id:uid(),mes:nx,desc:'Saldo de '+ml(fm),valor:v,pessoa:pes,data:nx+'-01',saldoDe:fm});
+ save();render();toast(`Receita “Saldo de ${ml(fm)}” de ${brl(v)} lançada em ${ml(nx)}`)}
+function dispensarSobra(fm){S.fechDismiss=S.fechDismiss||{};S.fechDismiss[fm]=1;save();renderPainel();toast('Tudo bem — nada foi lançado')}
 function mesFechado(m,p){const it=S.desp.filter(o=>o.mes===m&&o.tipo!=='invest'&&(!p||o.pessoa===p));return it.length>0&&it.every(o=>o.status==='Pago'||+o.valor<=0)}
 function renderPainel(){
  const m=$('pMes').value,p=$('pPes').value;
@@ -467,10 +471,26 @@ function renderPainel(){
  const cs=months().slice(Math.max(0,idx-5),idx+1);const cats=Object.keys(S.cats);
  const data=cs.map(mm=>{const o={};S.desp.filter(x=>x.mes===mm&&x.tipo==='cartao'&&(!p||x.pessoa===p)).forEach(x=>o[x.cat]=(o[x.cat]||0)+ +x.valor);return{m:mm,o}});
  $('cStack').innerHTML=stack(data,cats);
- // banner mês fechado
+ // banner mês fechado + sobra para o próximo mês
  const antM=addM(m,-1);
- $('pBanner').innerHTML=(mesFechado(antM,p)&&m===addM(antM))?`<div class="bannerMes"><span>✅ <b>${ml(antM)} fechado</b> — tudo pago, cartões fechados. Você está vendo ${ml(m)}.</span><button class="b g" style="margin-left:auto;padding:5px 12px" onclick="$('pMes').value='${antM}';renderPainel()">Ver ${ml(antM)}</button></div>`
-  :(mesFechado(m,p)?`<div class="bannerMes"><span>✅ <b>${ml(m)} fechado</b> — na próxima abertura, o Painel já vai direto para ${ml(addM(m))}.</span></div>`:'');
+ const fm=(mesFechado(antM,p)&&m===addM(antM))?antM:(mesFechado(m,p)?m:null);
+ let bannerHtml='';
+ if(fm){bannerHtml=`<div class="bannerMes"><span>✅ <b>${ml(fm)} fechou</b> — tudo pago, cartões fechados.${fm===antM?` Você está vendo ${ml(m)}.`:` Na próxima abertura, o Painel já vai direto para ${ml(addM(m))}.`}</span>${fm===antM?`<button class="b g" style="margin-left:auto;padding:5px 12px" onclick="$('pMes').value='${antM}';renderPainel()">Ver ${ml(antM)}</button>`:''}</div>`;
+  const pes=p||'Thati',nx=addM(fm);
+  const rFm=sum(S.rec.filter(o=>o.mes===fm&&o.pessoa===pes&&!o.saldoDe));
+  const gFm=sum(S.desp.filter(o=>o.mes===fm&&o.pessoa===pes&&o.tipo!=='invest'));
+  const iFm=sum(S.desp.filter(o=>o.mes===fm&&o.pessoa===pes&&o.tipo==='invest'));
+  const sobra=r2(rFm-gFm-iFm);
+  const jaLancada=S.rec.some(o=>o.saldoDe===fm);
+  const dispensado=S.fechDismiss&&S.fechDismiss[fm];
+  if(sobra>0&&!jaLancada&&!dispensado){
+   bannerHtml+=`<div class="bannerMes" style="background:#fff7fb;border-color:#f3cfe0;border-left-color:var(--acc)">
+   <span style="flex:1;min-width:220px">🎉 <b>Sobraram ${brl(sobra)} em ${ml(fm)}</b> (receitas ${brl(rFm)} − gastos ${brl(gFm)} − reserva ${brl(iFm)}). Quer lançar como receita de ${ml(nx)}?</span>
+   <label style="font-size:12px;font-weight:700;color:var(--mut)">Valor (R$)<br><input id="sobraValor" value="${String(sobra).replace('.',',')}" style="width:120px;padding:9px;border:1px solid var(--line);border-radius:12px;font:inherit"></label>
+   <button class="b" onclick="lancarSobra('${fm}','${pes}')">Lançar como receita em ${ml(nx)}</button>
+   <button class="b g" onclick="dispensarSobra('${fm}')">Não lançar</button></div>`}
+  else if(jaLancada){const o=S.rec.find(o=>o.saldoDe===fm);bannerHtml+=`<div class="bannerMes"><span>💜 Sobra de ${ml(fm)} já lançada como receita de ${ml(nx)}: <b>${brl(o.valor)}</b>.</span></div>`}}
+ $('pBanner').innerHTML=bannerHtml;
  // próximos 7 dias
  const t7=today(),lim7=(()=>{const d=new Date();d.setDate(d.getDate()+7);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
  const prox7=S.desp.filter(o=>isPend(o)&&o.venc&&o.venc>=t7&&o.venc<=lim7&&(!p||o.pessoa===p)).sort((a,b)=>a.venc.localeCompare(b.venc));
