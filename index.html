@@ -875,14 +875,38 @@ async function holFiles(fs){HOL=[];const bad=[];for(const f of fs){try{const H=p
 async function holLancar(){if(!HOL.length)return;const tv=HOL.reduce((s,H)=>s+confResumo(H._R||conferir(H,HOL)).v,0);
  if(!await ask(`Lançar ${HOL.length} holerite(s) em Receitas?`+(tv?`\n\n⚠ Há ${tv} item(ns) a verificar com a empresa. Lançar mesmo assim?`:''),false,['Cancelar','Lançar']))return;
  const pes=people()[0]&&people().includes('Thati')?'Thati':people()[0];let nN=0,nA=0;
- HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,caiu:H.caiu||H.pagto,teveMulta:!!H.teveMulta,multaOnde:H.multaOnde,multaValor:H.multaValor,multaRefCaiu:H.multaRefCaiu,multaRefSaldo:H.multaRefSaldo,irrfDescontado:r2(H.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)),conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
+ HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,caiu:H.caiu||H.pagto,teveMulta:!!H.teveMulta,multaOnde:H.multaOnde,multaValor:H.multaValor,multaRefCaiu:H.multaRefCaiu,multaRefSaldo:H.multaRefSaldo,irrfDescontado:r2(H.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)),itens:H.itens,salBase:H.salBase,baseFgts:H.baseFgts,totV:H.totV,totD:H.totD,conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
   const o={mes:H.mes,desc:holDescA(H),valor:H.liq||0,data:H.pagto,hol};if(ja){Object.assign(ja,o);nA++}else{S.rec.push({id:uid(),pessoa:pes,...o});nN++}});
  save();HOL=[];renderHol();toast(`Receitas: ${nN} nova(s), ${nA} atualizada(s)`)}
 $('hDrop').onclick=()=>$('hIn').click();$('hIn').onchange=e=>{holFiles([...e.target.files]);e.target.value=''};
 $('hDrop').addEventListener('dragover',e=>{e.preventDefault()});$('hDrop').addEventListener('drop',e=>{e.preventDefault();holFiles([...e.dataTransfer.files].filter(f=>/\.pdf$/i.test(f.name)))});
-function verConf(id){const o=S.rec.find(x=>x.id===id);if(!o||!o.hol)return;const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;background:rgba(61,42,58,.35);display:flex;align-items:center;justify-content:center;z-index:99;padding:10px';
- const s=confResumo(o.hol.conf);w.innerHTML=`<div class="card" style="max-width:720px;width:100%;max-height:90vh;overflow:auto"><h3>${esc(o.desc)}</h3><div style="font-weight:700;margin-bottom:8px;color:${s.v?'#c9485b':'#2f7a60'}">${s.txt}</div>${confTabela(o.hol.conf)}<div style="text-align:right;margin-top:10px"><button class="b">Fechar</button></div></div>`;
- w.onclick=e=>{if(e.target===w||e.target.tagName==='BUTTON')w.remove()};document.body.appendChild(w)}
+function verConf(id){const o=S.rec.find(x=>x.id===id);if(!o||!o.hol)return;const h=o.hol;
+ const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;background:rgba(61,42,58,.35);display:flex;align-items:center;justify-content:center;z-index:99;padding:10px';
+ const inp='padding:9px;border:1px solid var(--line);border-radius:12px;font:inherit';
+ const desenha=()=>{const s=confResumo(h.conf);
+  w.innerHTML=`<div class="card" style="max-width:720px;width:100%;max-height:90vh;overflow:auto"><h3>${esc(o.desc)}</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0">
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">${h.tipo==='adiant'?'Adiantamento':'Salário'} caiu em (confirme no extrato)<br><input type="date" id="vcCaiu" value="${h.caiu||h.pagto||''}" style="${inp}"></label>
+  ${h.tipo==='folha'?`<label style="font-size:12px;font-weight:700;color:var(--mut)">Teve multa?<br><select id="vcTeve" style="${inp}"><option value="sim" ${h.teveMulta?'selected':''}>Sim</option><option value="nao" ${!h.teveMulta?'selected':''}>Não</option></select></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Multa paga em qual holerite?<br><select id="vcOnde" ${!h.teveMulta?'disabled':''} style="${inp}"><option value="salário" ${h.multaOnde==='salário'?'selected':''}>Salário</option><option value="adiantamento" ${h.multaOnde==='adiantamento'?'selected':''}>Adiantamento</option></select></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Valor da multa (R$)<br><input id="vcValor" ${!h.teveMulta?'disabled':''} value="${h.multaValor===''||h.multaValor==null?'':String(h.multaValor).replace('.',',')}" style="${inp};width:120px"></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Salário do mês anterior caiu em<br><input type="date" id="vcRefCaiu" value="${h.multaRefCaiu||''}" style="${inp}"></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Saldo salarial do mês anterior (R$)<br><input id="vcRefSaldo" value="${h.multaRefSaldo===''||h.multaRefSaldo==null?'':String(h.multaRefSaldo).replace('.',',')}" style="${inp};width:140px"></label>`:''}
+  </div>
+  ${h.itens?'':'<p class="mut" style="font-size:12px">Este holerite foi lançado antes da conferência nova. Para recalcular com a data corrigida, importe o PDF de novo na aba Importar, ajuste o campo “caiu em” e lance — ele atualiza este lançamento.</p>'}
+  <div style="font-weight:700;margin-bottom:8px;color:${s.v?'#c9485b':'#2f7a60'}">${s.txt}</div>${confTabela(h.conf)}
+  <div style="text-align:right;margin-top:10px"><button class="b" id="vcFechar">Fechar</button></div></div>`;
+  w.querySelector('#vcFechar').onclick=()=>w.remove();
+  const recalc=()=>{h.caiu=w.querySelector('#vcCaiu').value||h.caiu;
+   if(h.tipo==='folha'){h.teveMulta=w.querySelector('#vcTeve').value==='sim';h.multaOnde=w.querySelector('#vcOnde').value;
+    const v=w.querySelector('#vcValor').value.trim();h.multaValor=v===''?'':nv(v);
+    h.multaRefCaiu=w.querySelector('#vcRefCaiu').value;const rs=w.querySelector('#vcRefSaldo').value.trim();h.multaRefSaldo=rs===''?'':nv(rs)}
+   if(h.itens){const H={tipo:h.tipo,comp:h.comp,liq:h.liq,pagto:h.pagto,caiu:h.caiu,teveMulta:h.teveMulta,multaOnde:h.multaOnde,multaValor:h.multaValor,multaRefCaiu:h.multaRefCaiu,multaRefSaldo:h.multaRefSaldo,itens:h.itens,salBase:h.salBase,baseFgts:h.baseFgts,totV:h.totV,totD:h.totD};
+    const lote=S.rec.filter(x=>x.hol&&x.hol.comp===h.comp&&x.hol.itens).map(x=>({tipo:x.hol.tipo,comp:x.hol.comp,liq:x.hol.liq,pagto:x.hol.pagto,caiu:x.hol.caiu,itens:x.hol.itens}));
+    h.conf=conferir(H,lote);const r=confResumo(h.conf);h.nVer=r.v;h.nAval=r.a}
+   save();desenha();render()};
+  w.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',recalc))};
+ desenha();w.onclick=e=>{if(e.target===w)w.remove()};document.body.appendChild(w)}
 
 
 /* ---------- IMPORTAR PLANILHA DE CONTROLE ---------- */
