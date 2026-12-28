@@ -786,7 +786,7 @@ function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
   const inss=U(V(/^INSS\b/i));const iE=r2(inssCalc(base,c.inss));add('INSS (tabela progressiva)',iE,sd(inss),0.05);
   const irr=U(V(/IRRF/i));const ri=irrfCalc(base,+c.dep||0,sd(inss));
   const adH=(lote||[]).find(x=>x.tipo==='adiant'&&x.comp===H.comp)||(S.rec.find(o=>o.hol&&o.hol.tipo==='adiant'&&o.hol.comp===H.comp)||{}).hol;
-  const irAd=adH&&adH.itens?r2(adH.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)):null;
+  const irAd=adH?(adH.itens?r2(adH.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)):(adH.irrfDescontado??null)):null;
   if(irAd==null){add(`IRRF total do mês (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,sd(irr),0,'Avaliar');
    R[R.length-1].obs='Importe também o holerite de adiantamento: a empresa pode dividir o desconto de IRRF entre os dois, e a conferência certa é no total do mês'}
   else{add(`IRRF total do mês — adiantamento + salário (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,r2(sd(irr)+irAd));
@@ -865,7 +865,7 @@ async function holFiles(fs){HOL=[];const bad=[];for(const f of fs){try{const H=p
 async function holLancar(){if(!HOL.length)return;const tv=HOL.reduce((s,H)=>s+confResumo(H._R||conferir(H,HOL)).v,0);
  if(!await ask(`Lançar ${HOL.length} holerite(s) em Receitas?`+(tv?`\n\n⚠ Há ${tv} item(ns) a verificar com a empresa. Lançar mesmo assim?`:''),false,['Cancelar','Lançar']))return;
  const pes=people()[0]&&people().includes('Thati')?'Thati':people()[0];let nN=0,nA=0;
- HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,caiu:H.caiu||H.pagto,teveMulta:!!H.teveMulta,multaOnde:H.multaOnde,multaValor:H.multaValor,conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
+ HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,caiu:H.caiu||H.pagto,teveMulta:!!H.teveMulta,multaOnde:H.multaOnde,multaValor:H.multaValor,irrfDescontado:r2(H.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)),conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
   const o={mes:H.mes,desc:holDescA(H),valor:H.liq||0,data:H.pagto,hol};if(ja){Object.assign(ja,o);nA++}else{S.rec.push({id:uid(),pessoa:pes,...o});nN++}});
  save();HOL=[];renderHol();toast(`Receitas: ${nN} nova(s), ${nA} atualizada(s)`)}
 $('hDrop').onclick=()=>$('hIn').click();$('hIn').onchange=e=>{holFiles([...e.target.files]);e.target.value=''};
