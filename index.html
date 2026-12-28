@@ -221,7 +221,7 @@ td.n,th.n{text-align:right}td.n input{text-align:right}
 </section>
 </main>
 <div id="bulkBar"></div>
-<footer class="mut" style="text-align:center;font-size:11px;padding:18px 0 96px">Controle de Despesas · versão 2.0 · <span id="ftInfo"></span></footer>
+<footer class="mut" style="text-align:center;font-size:11px;padding:18px 0 96px">Controle de Despesas · versão 2.1 · <span id="ftInfo"></span></footer>
 <datalist id="dlBan"></datalist><datalist id="dlDesc"></datalist><button id="fab" onclick="rapido()" title="Lançamento rápido">+</button><div class="toast" id="toast"></div><div class="tip" id="tip"></div>
 
 <script>
@@ -753,12 +753,30 @@ function parseHol(L){const txt=L.map(l=>l.map(i=>i.s).join(' '));const all=txt.j
  const bi=txt.findIndex(t=>/Sal[aá]rio Base/i.test(t)&&/IRRF/i.test(t));if(bi>=0&&L[bi+1]){const ns=L[bi+1].filter(t=>NUM.test(t.s)).map(t=>nv(t.s));[H.salBase,H.salInss,H.baseFgts,H.fgts,H.fgtsComp,H.baseIrrf,H.faixa]=ns}
  return H}
 function inssCalc(b,tab){const F=String(tab||'').split(';').map(s=>s.split(':').map(x=>+String(x).trim().replace(',','.'))).filter(f=>f[0]>0);let t=0,prev=0;for(const[lim,al]of F){if(b<=prev)break;t+=(Math.min(b,lim)-prev)*al/100;prev=lim}return t}
+function irrfCalc(rend,dep,inssV){const dedL=(inssV||0)+(+dep||0)*189.59,ded=Math.max(dedL,607.20),base=Math.max(0,rend-ded);
+ const T=[[2428.80,0,0],[2826.65,7.5,182.16],[3751.05,15,394.16],[4664.68,22.5,675.49],[1e12,27.5,908.73]];
+ const t=T.find(x=>base<=x[0]),impTab=r2(Math.max(0,base*t[1]/100-t[2]));
+ let red=0;if(rend<=5000)red=Math.min(312.89,impTab);else if(rend<=7350)red=Math.min(impTab,r2(Math.max(0,978.62-0.133145*rend)));
+ return{imp:r2(impTab-red),impTab,red,base,aliq:t[1],simpl:ded===607.20&&dedL<607.20}}
+const FERIADOS=new Set(['2025-01-01','2025-03-03','2025-03-04','2025-04-18','2025-04-21','2025-05-01','2025-06-19','2025-09-07','2025-10-12','2025-11-02','2025-11-15','2025-11-20','2025-12-25','2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
+function quintoDiaUtil(comp){let[y,m]=comp.split('-').map(Number);m++;if(m>12){m=1;y++}let d=new Date(y,m-1,1),n=0;
+ while(true){const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(d.getDay()!==0&&!FERIADOS.has(ds)){n++;if(n===5)return ds}d.setDate(d.getDate()+1)}}
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const fmtData=s=>s?s.split('-').reverse().join('/'):'—';
+function multaInfo(H,lote){const ad=(lote||[]).find(x=>x.tipo==='adiant'&&x.comp===H.comp);
+ const itemFolha=H.itens.find(i=>/MULTA/i.test(i.desc)&&i.venc),itemAd=ad&&ad.itens.find(i=>/MULTA/i.test(i.desc)&&i.venc);
+ if(H.teveMulta===undefined){H.teveMulta=!!(itemFolha||itemAd);H.multaOnde=itemAd&&!itemFolha?'adiantamento':'salário';H.multaValor=(itemFolha||itemAd)?(itemFolha||itemAd).venc:''}
+ const prev=quintoDiaUtil(H.comp),caiu=H.caiu||H.pagto,atraso=caiu?Math.max(0,diasEntre(prev,caiu)):0;
+ const pct=atraso<=0?0:10+Math.max(0,atraso-20)*5;
+ const saldo=r2((H.liq||0)-(H.teveMulta&&H.multaOnde==='salário'?(+H.multaValor||0):0));
+ return{prev,caiu,atraso,pct,saldo,esperada:r2(saldo*pct/100),adPrev:H.comp+'-25',adCaiu:ad?(ad.caiu||ad.pagto):null}}
 function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
  const add=(item,esp,hol,tol=0.01,sit)=>{const dif=esp==null||hol==null?null:r2(hol-esp);if(!sit)sit=dif==null?'Avaliar':Math.abs(dif)<=0.011?'Confere':(Math.abs(dif)<=tol?'Confere (arredondamento)':'Verificar');R.push({item,esp,hol,dif,sit})};
  const V=re=>H.itens.filter(i=>re.test(i.desc)),sv=a=>r2(a.reduce((s,i)=>s+i.venc,0)),sd=a=>r2(a.reduce((s,i)=>s+i.desc$,0));const used=new Set();const U=a=>{a.forEach(i=>used.add(i));return a};
  if(c.sal!==''&&H.salBase!=null){add('Salário base (rodapé)',+c.sal,H.salBase);if(Math.abs(H.salBase-c.sal)>0.01)R[R.length-1].obs='Se mudou por dissídio, atualize o parâmetro'}
  if(H.tipo==='adiant'){const ad=U(V(/ADIANTAMENTO DE SAL/i)),ir=U(V(/IRRF/i));const pct=+c.adiantPct||(ad[0]&&ad[0].ref)||0;const br=r2(sal*pct/100);
-  add(`Adiantamento bruto (${String(pct).replace('.',',')}% do salário)`,br,sv(ad));add(`IRRF do adiantamento (${String(c.aliq).replace('.',',')}%)`,r2(br*c.aliq/100),sd(ir));
+  add(`Adiantamento bruto (${String(pct).replace('.',',')}% do salário)`,br,sv(ad));const ri=irrfCalc(br,+c.dep||0,0);add(`IRRF do adiantamento (tabela 2026${ri.red?', com redução':''})`,ri.imp,sd(ir));
  }else{const sb=U(V(/SAL[AÁ]RIO BASE/i));add('Salário base (vencimento)',sal,sv(sb));
   const ins=U(V(/INSALUBRIDADE/i)),per=U(V(/PERICULOSIDADE/i));
   if(ins.length||c.adic==='insal')add(`Insalubridade (${String(c.insalPct).replace('.',',')}% do salário mínimo)`,r2(c.salMin*c.insalPct/100),sv(ins));
@@ -766,9 +784,9 @@ function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
   const sinc=H.itens.filter(i=>/S\/\s*INC/i.test(i.desc)&&i.venc),af=U(V(/ATRASO|FALTA/i));
   const base=r2(H.itens.reduce((s,i)=>s+i.venc,0)-sv(sinc)-sd(af));add('Base tributável',base,H.baseFgts!=null?H.baseFgts:null);
   const inss=U(V(/^INSS\b/i));const iE=r2(inssCalc(base,c.inss));add('INSS (tabela progressiva)',iE,sd(inss),0.05);
-  const irr=U(V(/IRRF/i));const ded=(+c.dep||0)*c.dedDep;const irE=r2(Math.max(0,(base-sd(inss)-ded)*c.aliq/100-c.parcela));
-  add(`IRRF total (${+c.dep||0} dependente(s))`,irE,sd(irr));if(c.dep==='')R[R.length-1].obs='Preencha o nº de dependentes';
-  if(R[R.length-1].sit==='Verificar'&&c.aliq>0){const dEmp=Math.round(((base-sd(inss))-(sd(irr)+c.parcela)/(c.aliq/100))/c.dedDep);if(dEmp>=0&&dEmp!==(+c.dep||0))R[R.length-1].obs=`O valor do holerite corresponde a ${dEmp} dependente(s)`}
+  const irr=U(V(/IRRF/i));const ri=irrfCalc(base,+c.dep||0,sd(inss));
+  add(`IRRF total (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,sd(irr));
+  R[R.length-1].obs=`Base ${brl(ri.base)} (${ri.simpl?'desconto simplificado de R$ 607,20':'INSS + dependentes'}) · faixa ${String(ri.aliq).replace('.',',')}%`+(ri.red?` · redução Lei 15.270/2025 de ${brl(ri.red)}`:'')+(c.dep===''?' · preencha o nº de dependentes':'')
   const va=U(V(/ALIMENTA/i));if(va.length){const fx=1+(+c.vaReaj||0)/100;const temCalc=c.vaDias!==''&&(c.vaDia!==''||c.cafeDia!=='');
    const vaCalc=temCalc?r2(((+c.vaDia||0)*fx+(+c.cafeDia||0)*fx)*(+c.vaDias||0)+(+c.vaAssid||0)):null;
    if(temCalc&&c.va!==''){add('VA depositado × calculado',vaCalc,+c.va);R[R.length-1].obs=`(VA/dia + café/dia${c.vaReaj?' com '+String(c.vaReaj).replace('.',',')+'%':''}) × ${c.vaDias} dias + assiduidade`;if(R[R.length-1].sit==='Verificar')R[R.length-1].sit='Avaliar'}
@@ -779,7 +797,13 @@ function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
    let esp,ob;if(src&&src.liq!=null){esp=src.liq;ob='Líquido do holerite de adiantamento'}else if(c.adiantPct!==''){const br=sal*(+c.adiantPct)/100;esp=r2(br-r2(br*c.aliq/100));ob='Calculado (sem holerite de adiantamento)'}else{esp=null;ob='Importe o holerite de adiantamento ou preencha o % do adiantamento'}add('Adiantamento descontado',esp,sd(ad),0.01,esp==null?'Avaliar':undefined);R[R.length-1].obs=ob}
   const sd_=U(V(/SIND|ASSIST/i));if(sd_.length||c.sind)add('Sindicato',c.sind===''?null:+c.sind,sd(sd_),0.01,c.sind===''?'Avaliar':undefined);
   const dv=U(V(/ADIANTAMENTO DIVERSOS/i));if(sinc.length||dv.length){U(sinc);add('Complemento S/INC × Adiantamento diversos',sv(sinc),sd(dv))}
-  af.forEach(i=>R.push({item:i.desc,esp:null,hol:i.desc$,dif:null,sit:'Avaliar'}))}
+  af.forEach(i=>R.push({item:i.desc,esp:null,hol:i.desc$,dif:null,sit:'Avaliar'}));
+  const mi=multaInfo(H,lote);U(V(/MULTA/i));
+  add(`Prazo do salário (5º dia útil: ${fmtData(mi.prev)})`,null,null,0,mi.atraso?'Verificar':'Confere');
+  R[R.length-1].obs=mi.caiu?`Caiu em ${fmtData(mi.caiu)} (confirmado por você)`+(mi.atraso?` · ${mi.atraso} dia(s) de atraso`:' · no prazo'):'Confirme a data em que caiu';
+  if(mi.adCaiu){const adA=Math.max(0,diasEntre(mi.adPrev,mi.adCaiu));add(`Prazo do adiantamento (dia 25: ${fmtData(mi.adPrev)})`,null,null,0,adA?'Verificar':'Confere');R[R.length-1].obs=`Caiu em ${fmtData(mi.adCaiu)}`+(adA?` · ${adA} dia(s) de atraso`:' · no prazo')}
+  add(`Multa por atraso (${mi.pct}% do saldo salarial de ${brl(mi.saldo)})`,mi.esperada,H.teveMulta?(+H.multaValor||0):0);
+  R[R.length-1].obs=H.teveMulta?`Paga no holerite de ${H.multaOnde}`:(mi.esperada>0?'Não veio em nenhum holerite — cobrar da empresa':'Sem multa, como esperado')}
  H.itens.filter(i=>!used.has(i)).forEach(i=>R.push({item:i.desc+(i.venc?' (vencimento)':' (desconto)'),esp:null,hol:i.venc||i.desc$,dif:null,sit:'Avaliar'}));
  const tv=sv(H.itens),td=sd(H.itens);add('Soma dos vencimentos',tv,H.totV);add('Soma dos descontos',td,H.totD);add('Líquido (vencimentos − descontos)',r2(tv-td),H.liq);
  return R}
@@ -788,13 +812,42 @@ function confTabela(R){const cor={Confere:'#4fa58a','Confere (arredondamento)':'
  return`<div class="tw"><table style="table-layout:auto"><tr><th>Item</th><th class="n">Esperado</th><th class="n">Holerite</th><th class="n">Diferença</th><th>Situação</th></tr>${R.map(r=>`<tr><td style="white-space:normal">${esc(r.item)}${r.obs?`<br><span class="mut" style="font-size:10px">${esc(r.obs)}</span>`:''}</td><td class="n">${f(r.esp)}</td><td class="n">${f(r.hol)}</td><td class="n">${r.dif==null?'—':brl(r.dif)}</td><td style="color:${cor[r.sit]};font-weight:700">${r.sit}</td></tr>`).join('')}</table></div>`}
 const holDesc=H=>(H.tipo==='adiant'?'ADIANTAMENTO':'SALÁRIO (FOLHA')+' '+H.comp.slice(5)+'/'+H.comp.slice(0,4)+(H.tipo==='adiant'?'':')'),holDescA=H=>H.tipo==='adiant'?`ADIANTAMENTO (${H.comp.slice(5)}/${H.comp.slice(0,4)})`:`SALÁRIO (FOLHA ${H.comp.slice(5)}/${H.comp.slice(0,4)})`;
 const holAch=H=>S.rec.find(o=>o.hol&&o.hol.tipo===H.tipo&&o.hol.comp===H.comp);
+function holControles(H,k){const inp='padding:9px;border:1px solid var(--line);border-radius:12px;font:inherit';
+ let h=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 10px">
+ <label style="font-size:12px;font-weight:700;color:var(--mut)">${H.tipo==='adiant'?'Adiantamento':'Salário'} caiu em (confirme no extrato)<br><input type="date" data-hc="${k}:caiu" value="${H.caiu||H.pagto||''}" style="${inp}"></label>`;
+ if(H.tipo==='folha'){multaInfo(H,HOL);
+  h+=`<label style="font-size:12px;font-weight:700;color:var(--mut)">Teve multa?<br><select data-hc="${k}:teveMulta" style="${inp}"><option value="sim" ${H.teveMulta?'selected':''}>Sim</option><option value="nao" ${!H.teveMulta?'selected':''}>Não</option></select></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Multa paga em qual holerite?<br><select data-hc="${k}:multaOnde" ${!H.teveMulta?'disabled':''} style="${inp}"><option value="salário" ${H.multaOnde==='salário'?'selected':''}>Salário</option><option value="adiantamento" ${H.multaOnde==='adiantamento'?'selected':''}>Adiantamento</option></select></label>
+  <label style="font-size:12px;font-weight:700;color:var(--mut)">Valor da multa que veio (R$)<br><input data-hc="${k}:multaValor" ${!H.teveMulta?'disabled':''} value="${H.multaValor===''?'':String(H.multaValor).replace('.',',')}" style="${inp};width:130px"></label>`}
+ return h+'</div>'}
+function hol13Card(){const d=S.hol13=S.hol13||{};const inp='width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit';
+ const f=(k,l,t)=>`<label style="font-size:12px;font-weight:700;color:var(--mut)">${l}<br><input ${t?`type="${t}"`:''} data-h13="${k}" value="${d[k]??''}" style="${inp}"></label>`;
+ let res='';
+ if(d.bruto){const tot=nv(d.bruto),p1=nv(d.p1||0),p2=nv(d.p2||0),dep=nv(d.dep||0);
+  const i=r2(inssCalc(tot,holCfg().inss)),ri=irrfCalc(tot,dep,i),p2e=r2(tot-p1-i-ri.imp);
+  const ok1=Math.abs(p1-r2(tot/2))<=0.01,ok2=Math.abs(p2-p2e)<=0.01;
+  res=`<div class="tw" style="margin-top:10px"><table><tr><th>Item</th><th class="n">Esperado</th><th class="n">Recebido</th><th>Situação</th></tr>
+  <tr><td>1ª parcela (metade, sem descontos, até 30/11)</td><td class="n">${brl(r2(tot/2))}</td><td class="n">${brl(p1)}</td><td style="font-weight:700;color:${ok1?'#4fa58a':'#c9485b'}">${ok1?'Confere':'Verificar'}</td></tr>
+  <tr><td>INSS sobre o 13º inteiro</td><td class="n">${brl(i)}</td><td class="n">—</td><td></td></tr>
+  <tr><td>IRRF sobre o 13º (exclusivo${ri.red?', com redução':''})</td><td class="n">${brl(ri.imp)}</td><td class="n">—</td><td></td></tr>
+  <tr><td>2ª parcela líquida (até 20/12)</td><td class="n">${brl(p2e)}</td><td class="n">${brl(p2)}</td><td style="font-weight:700;color:${ok2?'#4fa58a':'#c9485b'}">${ok2?'Confere':'Verificar'}</td></tr></table></div>`}
+ return `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 4px">13º salário</h3>
+ <p class="mut" style="font-size:13px;margin:0 0 10px">1ª parcela em novembro, sem descontos; 2ª em dezembro, com INSS e IRRF sobre o 13º inteiro. Preencha para conferir.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+ ${f('bruto','13º bruto total (R$)')}${f('p1','1ª parcela recebida (R$)')}${f('p2','2ª parcela recebida (R$)')}${f('dep','Dependentes')}${f('d1','1ª parcela caiu em','date')}${f('d2','2ª parcela caiu em','date')}
+ </div>${res}</div>`}
+document.addEventListener('change',e=>{const a=e.target.dataset&&e.target.dataset.hc,b=e.target.dataset&&e.target.dataset.h13;
+ if(a){const[k,campo]=a.split(':');const H=HOL[+k];if(!H)return;
+  if(campo==='teveMulta')H.teveMulta=e.target.value==='sim';else if(campo==='multaValor')H.multaValor=e.target.value.trim()===''?'':nv(e.target.value);else H[campo]=e.target.value;
+  renderHol()}
+ if(b){S.hol13=S.hol13||{};S.hol13[b]=e.target.value;save(true);renderHol()}});
 function renderHol(){const box=$('holRes');if(!HOL.length){box.innerHTML='';return}const ms=months();
  box.innerHTML=HOL.map((H,k)=>{const R=conferir(H,HOL);H._R=R;const s=confResumo(R);const ja=holAch(H);if(!H.mes)H.mes=(H.pagto||H.comp+'-01').slice(0,7);
   const mo=[-2,-1,0,1,2].map(d=>addM(H.mes,d));
   return`<div class="card" style="margin-top:12px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><h3 style="margin:0">${H.tipo==='adiant'?'Adiantamento':'Folha mensal'} · competência ${H.comp.slice(5)}/${H.comp.slice(0,4)}</h3>
   <span style="font-weight:700;color:var(--plum)">Líquido ${brl(H.liq||0)}</span></div>
   <div class="mut" style="margin:4px 0 8px">Pagamento ${H.pagto?H.pagto.split('-').reverse().join('/'):'—'} · ${ja?'<b style="color:#d98a2b">Já lançado: será atualizado</b>':'<b style="color:#4fa58a">Novo</b>'} · lançar em <select data-hm="${k}">${mo.map(m=>`<option value="${m}" ${m===H.mes?'selected':''}>${ml(m)}</option>`).join('')}</select></div>
-  <div style="padding:8px 12px;border-radius:12px;margin-bottom:8px;background:${s.v?'#fdecee':'#eef8f3'};color:${s.v?'#c9485b':'#2f7a60'};font-weight:700">${s.txt}</div>${confTabela(R)}</div>`}).join('')+
+  <div style="padding:8px 12px;border-radius:12px;margin-bottom:8px;background:${s.v?'#fdecee':'#eef8f3'};color:${s.v?'#c9485b':'#2f7a60'};font-weight:700">${s.txt}</div>${holControles(H,k)}${confTabela(R)}</div>`}).join('')+hol13Card()+
  `<div class="bar" style="margin-top:12px"><span style="flex:1"></span><button class="b" onclick="holLancar()">Lançar ${HOL.length>1?HOL.length+' holerites':'holerite'} em Receitas</button></div>`}
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hm;if(k===undefined)return;HOL[+k].mes=e.target.value});
 async function holFiles(fs){HOL=[];const bad=[];for(const f of fs){try{const H=parseHol(await pdfItems(await f.arrayBuffer()));if(!H||!H.itens.length){bad.push(f.name);continue}HOL.push(H)}catch(e){if(e.message!=='cancelado')bad.push(f.name+' ('+e.message+')')}}
@@ -808,7 +861,7 @@ async function holFiles(fs){HOL=[];const bad=[];for(const f of fs){try{const H=p
 async function holLancar(){if(!HOL.length)return;const tv=HOL.reduce((s,H)=>s+confResumo(H._R||conferir(H,HOL)).v,0);
  if(!await ask(`Lançar ${HOL.length} holerite(s) em Receitas?`+(tv?`\n\n⚠ Há ${tv} item(ns) a verificar com a empresa. Lançar mesmo assim?`:''),false,['Cancelar','Lançar']))return;
  const pes=people()[0]&&people().includes('Thati')?'Thati':people()[0];let nN=0,nA=0;
- HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
+ HOL.forEach(H=>{const R=H._R||conferir(H,HOL),s=confResumo(R);const hol={tipo:H.tipo,comp:H.comp,liq:H.liq,pagto:H.pagto,caiu:H.caiu||H.pagto,teveMulta:!!H.teveMulta,multaOnde:H.multaOnde,multaValor:H.multaValor,conf:R,nVer:s.v,nAval:s.a};const ja=holAch(H);
   const o={mes:H.mes,desc:holDescA(H),valor:H.liq||0,data:H.pagto,hol};if(ja){Object.assign(ja,o);nA++}else{S.rec.push({id:uid(),pessoa:pes,...o});nN++}});
  save();HOL=[];renderHol();toast(`Receitas: ${nN} nova(s), ${nA} atualizada(s)`)}
 $('hDrop').onclick=()=>$('hIn').click();$('hIn').onchange=e=>{holFiles([...e.target.files]);e.target.value=''};
