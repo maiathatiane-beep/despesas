@@ -776,7 +776,7 @@ function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
  const V=re=>H.itens.filter(i=>re.test(i.desc)),sv=a=>r2(a.reduce((s,i)=>s+i.venc,0)),sd=a=>r2(a.reduce((s,i)=>s+i.desc$,0));const used=new Set();const U=a=>{a.forEach(i=>used.add(i));return a};
  if(c.sal!==''&&H.salBase!=null){add('Salário base (rodapé)',+c.sal,H.salBase);if(Math.abs(H.salBase-c.sal)>0.01)R[R.length-1].obs='Se mudou por dissídio, atualize o parâmetro'}
  if(H.tipo==='adiant'){const ad=U(V(/ADIANTAMENTO DE SAL/i)),ir=U(V(/IRRF/i));const pct=+c.adiantPct||(ad[0]&&ad[0].ref)||0;const br=r2(sal*pct/100);
-  add(`Adiantamento bruto (${String(pct).replace('.',',')}% do salário)`,br,sv(ad));const ri=irrfCalc(br,+c.dep||0,0);add(`IRRF do adiantamento (tabela 2026${ri.red?', com redução':''})`,ri.imp,sd(ir));
+  add(`Adiantamento bruto (${String(pct).replace('.',',')}% do salário)`,br,sv(ad));add('IRRF descontado no adiantamento',null,sd(ir),0,'Avaliar');R[R.length-1].obs='A empresa pode dividir o desconto entre os dois holerites — a conferência do IRRF é feita no total, no holerite de salário, quando os dois estiverem importados'
  }else{const sb=U(V(/SAL[AÁ]RIO BASE/i));add('Salário base (vencimento)',sal,sv(sb));
   const ins=U(V(/INSALUBRIDADE/i)),per=U(V(/PERICULOSIDADE/i));
   if(ins.length||c.adic==='insal')add(`Insalubridade (${String(c.insalPct).replace('.',',')}% do salário mínimo)`,r2(c.salMin*c.insalPct/100),sv(ins));
@@ -785,8 +785,12 @@ function conferir(H,lote){const c=holCfg(),R=[];const sal=+c.sal||H.salBase||0;
   const base=r2(H.itens.reduce((s,i)=>s+i.venc,0)-sv(sinc)-sd(af));add('Base tributável',base,H.baseFgts!=null?H.baseFgts:null);
   const inss=U(V(/^INSS\b/i));const iE=r2(inssCalc(base,c.inss));add('INSS (tabela progressiva)',iE,sd(inss),0.05);
   const irr=U(V(/IRRF/i));const ri=irrfCalc(base,+c.dep||0,sd(inss));
-  add(`IRRF total (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,sd(irr));
-  R[R.length-1].obs=`Base ${brl(ri.base)} (${ri.simpl?'desconto simplificado de R$ 607,20':'INSS + dependentes'}) · faixa ${String(ri.aliq).replace('.',',')}%`+(ri.red?` · redução Lei 15.270/2025 de ${brl(ri.red)}`:'')+(c.dep===''?' · preencha o nº de dependentes':'')
+  const adH=(lote||[]).find(x=>x.tipo==='adiant'&&x.comp===H.comp)||(S.rec.find(o=>o.hol&&o.hol.tipo==='adiant'&&o.hol.comp===H.comp)||{}).hol;
+  const irAd=adH&&adH.itens?r2(adH.itens.filter(i=>/IRRF/i.test(i.desc)).reduce((t,i)=>t+i.desc$,0)):null;
+  if(irAd==null){add(`IRRF total do mês (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,sd(irr),0,'Avaliar');
+   R[R.length-1].obs='Importe também o holerite de adiantamento: a empresa pode dividir o desconto de IRRF entre os dois, e a conferência certa é no total do mês'}
+  else{add(`IRRF total do mês — adiantamento + salário (${+c.dep||0} dependente(s), tabela 2026)`,ri.imp,r2(sd(irr)+irAd));
+   R[R.length-1].obs=`Descontado ${brl(irAd)} no adiantamento + ${brl(sd(irr))} no salário · base ${brl(ri.base)} (${ri.simpl?'desconto simplificado de R$ 607,20':'INSS + dependentes'}) · faixa ${String(ri.aliq).replace('.',',')}%`+(ri.red?` · redução Lei 15.270/2025 de ${brl(ri.red)}`:'')+(c.dep===''?' · preencha o nº de dependentes':'')}
   const va=U(V(/ALIMENTA/i));if(va.length){const fx=1+(+c.vaReaj||0)/100;const temCalc=c.vaDias!==''&&(c.vaDia!==''||c.cafeDia!=='');
    const vaCalc=temCalc?r2(((+c.vaDia||0)*fx+(+c.cafeDia||0)*fx)*(+c.vaDias||0)+(+c.vaAssid||0)):null;
    if(temCalc&&c.va!==''){add('VA depositado × calculado',vaCalc,+c.va);R[R.length-1].obs=`(VA/dia + café/dia${c.vaReaj?' com '+String(c.vaReaj).replace('.',',')+'%':''}) × ${c.vaDias} dias + assiduidade`;if(R[R.length-1].sit==='Verificar')R[R.length-1].sit='Avaliar'}
